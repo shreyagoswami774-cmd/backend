@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Minimalistic Fashion Boutique</title>
+<style>
+  /* Reset */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f5f0e6;
+    color: #4a433f;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid #ddd;
+    padding: 0 1rem;
+  }
+  header h1 {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #6b584c;
+  }
+  /* Cart icon fixed on top right corner */
+  #cart-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: #a67c3c;
+    border: none;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    color: white;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  }
+  #cart-count {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: #e63946;
+    color: white;
+    font-size: 12px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 18px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  main {
+    margin-top: 1rem;
+    padding: 1rem;
+    height: calc(100vh - 60px);
+  }
+  #gallery-wrapper {
+    height: 100%;
+    overflow: auto;
+  }
+  /* Grid with 4 columns, 4 rows, horizontal + vertical scroll */
+  #gallery {
+    display: grid;
+    grid-template-columns: repeat(4, 280px);
+    grid-template-rows: repeat(4, auto);
+    gap: 16px 20px;
+    width: max-content; /* allow horizontal scroll */
+    padding-bottom: 20px;
+  }
+  .card {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 0 8px rgb(0 0 0 / 0.1);
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    user-select: none;
+  }
+  .card img {
+    border-radius: 10px 10px 0 0;
+    width: 280px;
+    height: 280px;
+    object-fit: cover;
+  }
+  .card-content {
+    padding: 0.8rem 1rem 1rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-content h2 {
+    margin: 0 0 6px 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #5a4d43;
+  }
+  .card-content p {
+    margin: 2px 0;
+    font-size: 0.9rem;
+    color: #7a6d63;
+    flex-shrink: 0;
+  }
+  .price-delivery {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #8b6f4e;
+  }
+  .buttons {
+    margin-top: auto;
+    display: flex;
+    gap: 10px;
+  }
+  .buttons button {
+    flex: 1;
+    padding: 0.5rem 0;
+    font-weight: 700;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.25s ease;
+  }
+  .add-btn {
+    background: #bca682;
+    color: #4a433f;
+  }
+  .add-btn:hover {
+    background: #a6926c;
+  }
+  .buy-btn {
+    background: #a67c3c;
+    color: white;
+  }
+  .buy-btn:hover {
+    background: #8f6730;
+  }
+  /* Popup for add to cart */
+  #popup {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #a67c3c;
+    color: white;
+    padding: 0.7rem 1.5rem;
+    border-radius: 30px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 9999;
+  }
+  #popup.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* Cart modal */
+  #cart-modal {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    width: 360px;
+    max-height: calc(100vh - 80px);
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.25);
+    padding: 1rem;
+    display: none;
+    flex-direction: column;
+    z-index: 10000;
+    overflow-y: auto;
+  }
+  #cart-modal.show {
+    display: flex;
+  }
+  #cart-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  #close-cart {
+    align-self: flex-end;
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #a67c3c;
+  }
+  #cart-title {
+    margin: 0 0 1rem 0;
+    text-align: center;
+    color: #6b584c;
+  }
+  #cart-items {
+    flex-grow: 1;
+    overflow-y: auto;
+  }
+  .cart-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 12px;
+  }
+  .cart-item img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-right: 12px;
+  }
+  .cart-item-info {
+    flex-grow: 1;
+  }
+  .cart-item-info h3 {
+    margin: 0 0 4px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #5a4d43;
+  }
+  .cart-item-info p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #7a6d63;
+  }
+  .remove-btn {
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: #e63946;
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0 6px;
+  }
+  #checkout-btn {
+    background: #a67c3c;
+    border: none;
+    color: white;
+    font-weight: 700;
+    padding: 0.7rem 0;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 1rem;
+  }
+  #checkout-btn:hover {
+    background: #88632d;
+  }
+  #clear-cart-btn {
+    background: #e63946;
+    border: none;
+    color: white;
+    font-weight: 700;
+    padding: 0.7rem 0;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 0.5rem;
+  }
+  #clear-cart-btn:hover {
+    background: #b32e3b;
+  }
+  /* Checkout form */
+  #checkout-form {
+    margin-top: 1rem;
+    display: none;
+    flex-direction: column;
+  }
+  #checkout-form label {
+    font-weight: 600;
+    margin-bottom: 4px;
+    margin-top: 12px;
+  }
+  #checkout-form input, #checkout-form select {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+  }
+  #checkout-form button[type="submit"] {
+    margin-top: 20px;
+    background: #a67c3c;
+    border: none;
+    padding: 0.7rem 0;
+    border-radius: 8px;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #checkout-form button[type="submit"]:hover {
+    background: #88632d;
+  }
+  #back-btn {
+    margin-bottom: 1rem;
+    background: transparent;
+    border: none;
+    color: #a67c3c;
+    cursor: pointer;
+    font-weight: 700;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Minimalistic Fashion Boutique</h1>
+</header>
+
+<button id="cart-btn" aria-label="Cart">
+  🛒
+  <span id="cart-count" aria-live="polite" aria-atomic="true">0</span>
+</button>
+
+<main>
+  <div id="gallery-wrapper">
+    <div id="gallery">
+      <!-- 12 product cards -->
+      <div class="card" data-id="1" data-name="Silk Satin Dress" data-price="70" data-delivery="Free Delivery" data-image="https://i.ibb.co/82smwRC/1.jpg">
+        <img src="https://i.ibb.co/82smwRC/1.jpg" alt="Silk Satin Dress" />
+        <div class="card-content">
+          <h2>Silk Satin Dress</h2>
+          <p>Fabric: Silk Satin</p>
+          <p>Style: Minimalistic elegance</p>
+          <p class="price-delivery">
+            <span>$70</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="2" data-name="Elegant White Shirt" data-price="60" data-delivery="Free Delivery" data-image="https://i.ibb.co/1XH1GMk/2.jpg">
+        <img src="https://i.ibb.co/1XH1GMk/2.jpg" alt="Elegant White Shirt" />
+        <div class="card-content">
+          <h2>Elegant White Shirt</h2>
+          <p>Fabric: Cotton</p>
+          <p>Style: Clean and fresh</p>
+          <p class="price-delivery">
+            <span>$60</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="3" data-name="Classic Trench Coat" data-price="120" data-delivery="Free Delivery" data-image="https://i.ibb.co/3k8KWhL/3.jpg">
+        <img src="https://i.ibb.co/3k8KWhL/3.jpg" alt="Classic Trench Coat" />
+        <div class="card-content">
+          <h2>Classic Trench Coat</h2>
+          <p>Fabric: Wool Blend</p>
+          <p>Style: Timeless sophistication</p>
+          <p class="price-delivery">
+            <span>$120</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="4" data-name="Casual Denim Jeans" data-price="55" data-delivery="Free Delivery" data-image="https://i.ibb.co/BsqZ7sT/4.jpg">
+        <img src="https://i.ibb.co/BsqZ7sT/4.jpg" alt="Casual Denim Jeans" />
+        <div class="card-content">
+          <h2>Casual Denim Jeans</h2>
+          <p>Fabric: Denim</p>
+          <p>Style: Everyday comfort</p>
+          <p class="price-delivery">
+            <span>$55</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="5" data-name="Knitted Sweater" data-price="45" data-delivery="Free Delivery" data-image="https://i.ibb.co/4RgGmCm/5.jpg">
+        <img src="https://i.ibb.co/4RgGmCm/5.jpg" alt="Knitted Sweater" />
+        <div class="card-content">
+          <h2>Knitted Sweater</h2>
+          <p>Fabric: Wool</p>
+          <p>Style: Cozy minimalism</p>
+          <p class="price-delivery">
+            <span>$45</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="6" data-name="Linen Summer Dress" data-price="65" data-delivery="Free Delivery" data-image="https://i.ibb.co/nmyZfXt/6.jpg">
+        <img src="https://i.ibb.co/nmyZfXt/6.jpg" alt="Linen Summer Dress" />
+        <div class="card-content">
+          <h2>Linen Summer Dress</h2>
+          <p>Fabric: Linen</p>
+          <p>Style: Light and breezy</p>
+          <p class="price-delivery">
+            <span>$65</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="7" data-name="Black Leather Jacket" data-price="150" data-delivery="Free Delivery" data-image="https://i.ibb.co/F5TRxW8/7.jpg">
+        <img src="https://i.ibb.co/F5TRxW8/7.jpg" alt="Black Leather Jacket" />
+        <div class="card-content">
+          <h2>Black Leather Jacket</h2>
+          <p>Fabric: Leather</p>
+          <p>Style: Edgy & timeless</p>
+          <p class="price-delivery">
+            <span>$150</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="8" data-name="Grey Wool Pants" data-price="75" data-delivery="Free Delivery" data-image="https://i.ibb.co/xjv0JH7/8.jpg">
+        <img src="https://i.ibb.co/xjv0JH7/8.jpg" alt="Grey Wool Pants" />
+        <div class="card-content">
+          <h2>Grey Wool Pants</h2>
+          <p>Fabric: Wool</p>
+          <p>Style: Smart casual</p>
+          <p class="price-delivery">
+            <span>$75</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="9" data-name="Striped Cotton Shirt" data-price="50" data-delivery="Free Delivery" data-image="https://i.ibb.co/jvNQ3tc/9.jpg">
+        <img src="https://i.ibb.co/jvNQ3tc/9.jpg" alt="Striped Cotton Shirt" />
+        <div class="card-content">
+          <h2>Striped Cotton Shirt</h2>
+          <p>Fabric: Cotton</p>
+          <p>Style: Classic minimalism</p>
+          <p class="price-delivery">
+            <span>$50</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="10" data-name="Beige Chinos" data-price="55" data-delivery="Free Delivery" data-image="https://i.ibb.co/DG7QFwf/10.jpg">
+        <img src="https://i.ibb.co/DG7QFwf/10.jpg" alt="Beige Chinos" />
+        <div class="card-content">
+          <h2>Beige Chinos</h2>
+          <p>Fabric: Cotton Blend</p>
+          <p>Style: Casual classic</p>
+          <p class="price-delivery">
+            <span>$55</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="11" data-name="Soft Cashmere Scarf" data-price="40" data-delivery="Free Delivery" data-image="https://i.ibb.co/m06VLFy/11.jpg">
+        <img src="https://i.ibb.co/m06VLFy/11.jpg" alt="Soft Cashmere Scarf" />
+        <div class="card-content">
+          <h2>Soft Cashmere Scarf</h2>
+          <p>Fabric: Cashmere</p>
+          <p>Style: Warm and minimal</p>
+          <p class="price-delivery">
+            <span>$40</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" data-id="12" data-name="Minimalist White Sneakers" data-price="90" data-delivery="Free Delivery" data-image="https://i.ibb.co/3pvCZTz/12.jpg">
+        <img src="https://i.ibb.co/3pvCZTz/12.jpg" alt="Minimalist White Sneakers" />
+        <div class="card-content">
+          <h2>Minimalist White Sneakers</h2>
+          <p>Material: Leather</p>
+          <p>Style: Clean and simple</p>
+          <p class="price-delivery">
+            <span>$90</span>
+            <span>Free Delivery</span>
+          </p>
+          <div class="buttons">
+            <button class="add-btn">Add to Cart</button>
+            <button class="buy-btn">Buy Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="popup" role="alert" aria-live="assertive" aria-atomic="true">Added to cart</div>
+
+<!-- Cart modal -->
+<div id="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+  <button id="close-cart" aria-label="Close cart">&times;</button>
+  <h2 id="cart-title">Your Cart</h2>
+  <div id="cart-items"></div>
+  <button id="clear-cart-btn" type="button">Clear Cart</button>
+  <button id="checkout-btn" type="button">Checkout</button>
+
+  <!-- Checkout form (hidden) -->
+  <form id="checkout-form" novalidate>
+    <button id="back-btn" type="button">← Back to Cart</button>
+    <label for="name">Full Name</label>
+    <input id="name" name="name" type="text" required />
+    <label for="address">Address</label>
+    <input id="address" name="address" type="text" required />
+    <label for="payment">Payment Method</label>
+    <select id="payment" name="payment" required>
+      <option value="">Select payment</option>
+      <option value="card">Credit Card</option>
+      <option value="paypal">PayPal</option>
+      <option value="cod">Cash on Delivery</option>
+    </select>
+    <button type="submit">Place Order</button>
+  </form>
+</div>
+
+<script>
+  (() => {
+    const cartBtn = document.getElementById('cart-btn');
+    const cartModal = document.getElementById('cart-modal');
+    const closeCartBtn = document.getElementById('close-cart');
+    const cartItemsContainer = document.getElementById('cart-items');
+    const popup = document.getElementById('popup');
+    const addButtons = document.querySelectorAll('.add-btn');
+    const buyButtons = document.querySelectorAll('.buy-btn');
+    const cartCount = document.getElementById('cart-count');
+    const clearCartBtn = document.getElementById('clear-cart-btn');
+    const checkoutBtn = document.getElementById('checkout-btn');
+    const checkoutForm = document.getElementById('checkout-form');
+    const backBtn = document.getElementById('back-btn');
+
+    // Cart data structure: { id: {id, name, price, image, quantity} }
+    let cart = {};
+
+    function updateCartCount() {
+      const totalItems = Object.values(cart).reduce((acc, item) => acc + item.quantity, 0);
+      cartCount.textContent = totalItems;
+    }
+
+    function showPopup(message = "Added to cart") {
+      popup.textContent = message;
+      popup.classList.add('show');
+      clearTimeout(popup.hideTimeout);
+      popup.hideTimeout = setTimeout(() => {
+        popup.classList.remove('show');
+      }, 1400);
+    }
+
+    function renderCart() {
+      cartItemsContainer.innerHTML = '';
+      if (Object.keys(cart).length === 0) {
+        cartItemsContainer.innerHTML = '<p>Your cart is empty.</p>';
+        checkoutBtn.style.display = 'none';
+        clearCartBtn.style.display = 'none';
+        return;
+      }
+      checkoutBtn.style.display = 'block';
+      clearCartBtn.style.display = 'block';
+      Object.values(cart).forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" />
+          <div class="cart-item-info">
+            <h3>${item.name}</h3>
+            <p>Price: $${item.price} x ${item.quantity}</p>
+          </div>
+          <button class="remove-btn" aria-label="Remove ${item.name} from cart">&times;</button>
+        `;
+        // Remove item on click
+        div.querySelector('.remove-btn').addEventListener('click', () => {
+          delete cart[item.id];
+          updateCartCount();
+          renderCart();
+        });
+        cartItemsContainer.appendChild(div);
+      });
+    }
+
+    function addToCart(product) {
+      if (cart[product.id]) {
+        cart[product.id].quantity++;
+      } else {
+        cart[product.id] = {...product, quantity: 1};
+      }
+      updateCartCount();
+      renderCart();
+      showPopup();
+    }
+
+    function openCart() {
+      renderCart();
+      cartModal.classList.add('show');
+      checkoutForm.style.display = 'none';
+    }
+
+    function closeCart() {
+      cartModal.classList.remove('show');
+      checkoutForm.style.display = 'none';
+    }
+
+    addButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const card = e.target.closest('.card');
+        const product = {
+          id: card.dataset.id,
+          name: card.dataset.name,
+          price: Number(card.dataset.price),
+          image: card.dataset.image
+        };
+        addToCart(product);
+      });
+    });
+
+    buyButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const card = e.target.closest('.card');
+        const product = {
+          id: card.dataset.id,
+          name: card.dataset.name,
+          price: Number(card.dataset.price),
+          image: card.dataset.image
+        };
+        addToCart(product);
+        openCart();
+      });
+    });
+
+    cartBtn.addEventListener('click', () => {
+      if (cartModal.classList.contains('show')) {
+        closeCart();
+      } else {
+        openCart();
+      }
+    });
+
+    closeCartBtn.addEventListener('click', closeCart);
+
+    clearCartBtn.addEventListener('click', () => {
+      cart = {};
+      updateCartCount();
+      renderCart();
+    });
+
+    checkoutBtn.addEventListener('click', () => {
+      // Show checkout form but do not submit or redirect
+      checkoutForm.style.display = 'flex';
+      cartItemsContainer.style.display = 'none';
+      checkoutBtn.style.display = 'none';
+      clearCartBtn.style.display = 'none';
+    });
+
+    backBtn.addEventListener('click', () => {
+      // Back to cart view
+      checkoutForm.style.display = 'none';
+      cartItemsContainer.style.display = 'block';
+      checkoutBtn.style.display = 'block';
+      clearCartBtn.style.display = 'block';
+    });
+
+    checkoutForm.addEventListener('submit', e => {
+      e.preventDefault();
+      alert('Order placed! (Form submission disabled)');
+      // Reset form and hide checkout
+      checkoutForm.reset();
+      backBtn.click();
+      cart = {};
+      updateCartCount();
+      renderCart();
+      closeCart();
+    });
+
+    // Initialize cart count to 0
+    updateCartCount();
+  })();
+</script>
+
+</body>
+</html>
